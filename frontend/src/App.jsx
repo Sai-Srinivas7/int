@@ -167,6 +167,7 @@ export default function App() {
     term: '20 Year',
     coverage: '',
     premium: '',
+    validity_days: 30,
   });
   const [ticketForm, setTicketForm] = useState({ subject: '', description: '' });
   const [submitting, setSubmitting] = useState(false);
@@ -338,6 +339,7 @@ export default function App() {
       const created = await createApplication({
         agent_id: agentId,
         ...newForm,
+        validity_days: Number(newForm.validity_days) || 30,
       });
       setNewAppOpen(false);
       setNewForm({
@@ -347,6 +349,7 @@ export default function App() {
         term: '20 Year',
         coverage: '',
         premium: '',
+        validity_days: 30,
       });
       showToast(`Created application ${created.application_id}`);
       loadApplications();
@@ -667,7 +670,16 @@ export default function App() {
                           </button>
                         </td>
                         <td className="cell-date">{formatDateDisplay(item.date)}</td>
-                        <td className="cell-expires">{item.expires_in_label}</td>
+                        <td
+                          className="cell-expires"
+                          title={
+                            item.expires_at
+                              ? `${item.is_expired ? 'Expired on' : 'Expires on'} ${formatDateDisplay(item.expires_at)}`
+                              : 'No expiration date'
+                          }
+                        >
+                          {item.expires_in_label}
+                        </td>
                         <td className={item.owner_insured ? 'cell-owner' : 'cell-muted'}>
                           {item.owner_insured || '—'}
                         </td>
@@ -805,7 +817,10 @@ export default function App() {
                 </div>
                 <div>
                   <span className="detail-label">Expires In</span>
-                  <span className="detail-value">{detailApp.expires_in_label}</span>
+                  <span className="detail-value">
+                    {detailApp.expires_in_label}
+                    {detailApp.expires_at ? ` (${formatDateDisplay(detailApp.expires_at)})` : ''}
+                  </span>
                 </div>
                 <div>
                   <span className="detail-label">Status</span>
@@ -971,6 +986,16 @@ export default function App() {
                     placeholder="e.g. $45/mo"
                     value={newForm.premium}
                     onChange={(e) => setNewForm({ ...newForm, premium: e.target.value })}
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Quote Validity (Days)</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="365"
+                    value={newForm.validity_days}
+                    onChange={(e) => setNewForm({ ...newForm, validity_days: e.target.value })}
                   />
                 </label>
               </div>

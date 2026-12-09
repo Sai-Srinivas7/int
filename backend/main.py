@@ -11,7 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from database import get_connection, init_db, serialize_application
+from database import (
+    compute_default_expires_at,
+    get_connection,
+    get_reference_date,
+    init_db,
+    serialize_application,
+)
 from schemas import (
     ActiveFilters,
     AgentInfo,
@@ -41,17 +47,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Reference date anchored to 2026-12-09 when system date is before Dec 2026 so mock QTD data works consistently
-MOCK_ANCHOR_DATE = date(2026, 12, 9)
-
-
-def get_reference_date() -> date:
-    today = date.today()
-    if today < MOCK_ANCHOR_DATE:
-        return MOCK_ANCHOR_DATE
-    return today
-
 
 def compute_date_cutoff(date_range: str) -> Optional[str]:
     ref = get_reference_date()
@@ -271,6 +266,7 @@ def export_applications_csv(
             "Application ID",
             "Agent ID",
             "Date",
+            "Expires At",
             "Expires In",
             "Owner / Insured",
             "Phone",
@@ -289,6 +285,7 @@ def export_applications_csv(
                 app_item["application_id"],
                 app_item["agent_id"],
                 app_item["date"],
+                app_item["expires_at"] or "",
                 app_item["expires_in_label"],
                 app_item["owner_insured"] or "",
                 app_item["phone"] or "",
@@ -361,11 +358,13 @@ def create_application(payload: CreateApplicationRequest):
         ).fetchone():
             app_id = generate_application_id(payload.product)
 
-        today_str = get_reference_date().isoformat()
+        created_on = get_reference_date()
+        today_str = created_on.isoformat()
+        expires_at_str = compute_default_expires_at(created_on, payload.validity_days)
         conn.execute(
             """
             INSERT INTO applications (
-                application_id, agent_id, date, expires_in_days, owner_insured, phone,
+                application_id, agent_id, date, expires_at, owner_insured, phone,
                 product, status, previous_status, term, coverage, premium,
                 policy_number, current_ruw_status, is_archived
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -374,7 +373,7 @@ def create_application(payload: CreateApplicationRequest):
                 app_id,
                 payload.agent_id,
                 today_str,
-                30,
+                expires_at_str,
                 payload.owner_insured.strip() if payload.owner_insured and payload.owner_insured.strip() else None,
                 payload.phone.strip() if payload.phone and payload.phone.strip() else None,
                 payload.product.strip(),

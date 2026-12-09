@@ -42,6 +42,7 @@ class ApplicationItem(BaseModel):
     application_id: str
     agent_id: str
     date: str  # YYYY-MM-DD
+    expires_at: Optional[str] = None  # YYYY-MM-DD
     expires_in_days: Optional[int] = None
     expires_in_label: str
     is_expired: bool
@@ -80,6 +81,7 @@ class CreateApplicationRequest(BaseModel):
     term: Optional[str] = None
     coverage: Optional[str] = None
     premium: Optional[str] = None
+    validity_days: int = Field(default=30, ge=1, le=365)
 
 
 class ArchiveApplicationRequest(BaseModel):

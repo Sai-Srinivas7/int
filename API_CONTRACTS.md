@@ -81,6 +81,7 @@ Fetches all matching applications for the specified `agent_id`. Pagination is in
       "application_id": "ARCJ26316e103",
       "agent_id": "AGT-1001",
       "date": "2026-11-17",
+      "expires_at": "2026-12-18",
       "expires_in_days": 9,
       "expires_in_label": "9 days",
       "is_expired": false,
@@ -134,10 +135,11 @@ Creates a new application tied to `agent_id`.
   "product": "NewBridge Term",
   "term": "20 Year",
   "coverage": "$250,000",
-  "premium": "$42/mo"
+  "premium": "$42/mo",
+  "validity_days": 30
 }
 ```
-- **Response `201 Created`:** Returns the newly created `ApplicationItem` (with generated `application_id`, today's `date`, `status: "Quote Started"`, `expires_in_days: 30`, `can_resume: true`).
+- **Response `201 Created`:** Returns the newly created `ApplicationItem` (with generated `application_id`, today's `date`, `expires_at = date + validity_days`, dynamically calculated `expires_in_days`, `status: "Quote Started"`, `can_resume: true`).
 - **Error `404 Not Found`:** If `agent_id` does not exist.
 
 ---
