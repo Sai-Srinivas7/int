@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from database import (
-    compute_default_expires_at,
+    compute_expires_at,
     get_connection,
     get_reference_date,
     init_db,
@@ -360,7 +360,7 @@ def create_application(payload: CreateApplicationRequest):
 
         created_on = get_reference_date()
         today_str = created_on.isoformat()
-        expires_at_str = compute_default_expires_at(created_on, payload.validity_days)
+        expires_at_str = compute_expires_at(created_on, status="Quote Started", is_archived=False)
         conn.execute(
             """
             INSERT INTO applications (
@@ -451,9 +451,12 @@ def archive_application(
             )
         else:
             restored = row["previous_status"] or "Quote Started"
+            restored_expires_at = compute_expires_at(
+                date.fromisoformat(row["date"]), status=restored, is_archived=False
+            )
             conn.execute(
-                "UPDATE applications SET is_archived = 0, status = ? WHERE application_id = ?",
-                (restored, application_id),
+                "UPDATE applications SET is_archived = 0, status = ?, expires_at = ? WHERE application_id = ?",
+                (restored, restored_expires_at, application_id),
             )
         conn.commit()
         updated = conn.execute(

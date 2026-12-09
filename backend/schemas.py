@@ -81,7 +81,6 @@ class CreateApplicationRequest(BaseModel):
     term: Optional[str] = None
     coverage: Optional[str] = None
     premium: Optional[str] = None
-    validity_days: int = Field(default=30, ge=1, le=365)
 
 
 class ArchiveApplicationRequest(BaseModel):
